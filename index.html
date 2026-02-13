@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Для Тебя</title>
+  <style>
+    :root {
+      --bg-1: #0f0613;
+      --bg-2: #2a0f2b;
+      --bg-3: #4d1c44;
+      --text: #fff1f7;
+      --soft: #ffd9e9;
+      --line: rgba(255, 255, 255, 0.22);
+      --glow: #ff6ea7;
+      --gold: #ffd166;
+      --ok: #7cf2be;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1300px 720px at 8% -10%, #ff7ea8 0%, transparent 64%),
+        radial-gradient(1000px 700px at 94% 5%, #ffca71 0%, transparent 62%),
+        linear-gradient(145deg, var(--bg-1), var(--bg-2), var(--bg-3));
+    }
+
+    .bg-noise {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.24;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(255,255,255,.35) 0 1px, transparent 2px),
+        radial-gradient(circle at 70% 45%, rgba(255,255,255,.25) 0 1px, transparent 2px),
+        radial-gradient(circle at 50% 80%, rgba(255,255,255,.2) 0 1px, transparent 2px);
+      animation: drift 16s linear infinite alternate;
+      z-index: 0;
+    }
+
+    .hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .heart {
+      position: absolute;
+      opacity: 0.17;
+      animation: floatUp linear infinite;
+    }
+
+    .scroller {
+      position: relative;
+      z-index: 1;
+      height: 100vh;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scroll-snap-stop: always;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      perspective: 1200px;
+    }
+
+    .block {
+      min-height: 100svh;
+      scroll-snap-align: start;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    .card {
+      width: min(980px, 100%);
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      padding: clamp(20px, 4vw, 44px);
+      background: linear-gradient(170deg, rgba(255,255,255,.15), rgba(255,255,255,.04));
+      backdrop-filter: blur(10px);
+      box-shadow: 0 30px 90px rgba(0,0,0,.28);
+      opacity: 0;
+      filter: blur(4px);
+      transform-style: preserve-3d;
+    }
+
+    .block.in-view .card {
+      opacity: 1;
+      filter: blur(0);
+    }
+
+    .fx1 .card { transform: translateY(64px) scale(.92) rotateX(10deg); }
+    .fx2 .card { transform: translateX(-74px) rotateY(16deg) scale(.93); }
+    .fx3 .card { transform: translateX(74px) rotateY(-16deg) scale(.93); }
+    .fx4 .card { transform: translateY(-70px) rotateX(-14deg) scale(.91); }
+    .fx5 .card { transform: scale(.84) rotate(-6deg); }
+    .fx6 .card { transform: skewX(-8deg) translateY(68px) scale(.92); }
+    .fx7 .card { transform: perspective(1200px) rotateX(26deg) translateY(56px) scale(.9); }
+    .fx8 .card { transform: translateY(74px) scale(.86) rotate(4deg); }
+
+    .block.in-view.fx1 .card { animation: enterRise .95s cubic-bezier(.16,.84,.44,1) both; }
+    .block.in-view.fx2 .card { animation: enterLeftFlip .95s cubic-bezier(.2,.8,.2,1) both; }
+    .block.in-view.fx3 .card { animation: enterRightFlip .95s cubic-bezier(.2,.8,.2,1) both; }
+    .block.in-view.fx4 .card { animation: enterDrop .9s cubic-bezier(.18,.84,.44,1) both; }
+    .block.in-view.fx5 .card { animation: enterSpinScale .95s cubic-bezier(.16,.84,.44,1) both; }
+    .block.in-view.fx6 .card { animation: enterSkew .9s cubic-bezier(.16,.84,.44,1) both; }
+    .block.in-view.fx7 .card { animation: enterDepth .95s cubic-bezier(.16,.84,.44,1) both; }
+    .block.in-view.fx8 .card { animation: enterFinal .95s cubic-bezier(.16,.84,.44,1) both; }
+
+    .block.in-view h1,
+    .block.in-view h2,
+    .block.in-view .phrase,
+    .block.in-view .lead {
+      animation: textFloat .8s ease both;
+      animation-delay: .16s;
+    }
+
+    h1, h2 {
+      margin: 0;
+      line-height: 1.05;
+      text-wrap: balance;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 8vw, 5.4rem);
+      text-shadow: 0 0 34px rgba(255, 110, 167, .42);
+    }
+
+    h2 {
+      font-size: clamp(1.45rem, 4vw, 2.9rem);
+      margin-bottom: 12px;
+      color: #ffe9f2;
+    }
+
+    .lead {
+      margin-top: 12px;
+      font-size: clamp(1.02rem, 2.4vw, 1.3rem);
+      color: var(--soft);
+      max-width: 58ch;
+      line-height: 1.55;
+    }
+
+    .phrase {
+      margin: 0;
+      font-size: clamp(1.12rem, 3.2vw, 1.95rem);
+      line-height: 1.5;
+      color: #fff5fa;
+      opacity: .94;
+    }
+
+    .shine {
+      display: inline-block;
+      background: linear-gradient(90deg, #fff, #ffd166, #fff);
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shine 4s linear infinite;
+    }
+
+    .dot-nav {
+      position: fixed;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: grid;
+      gap: 8px;
+      z-index: 3;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.7);
+      background: rgba(255,255,255,.2);
+      transition: transform .25s ease, background .25s ease;
+    }
+
+    .dot.active {
+      background: #fff;
+      transform: scale(1.24);
+    }
+
+    .swipe {
+      margin-top: 18px;
+      display: inline-block;
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: .94rem;
+      color: #fff;
+      background: rgba(255,255,255,.07);
+    }
+
+    .touch-zone {
+      margin-top: 10px;
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+    }
+
+    .touch-note {
+      margin: 0;
+      color: var(--soft);
+      font-size: clamp(1rem, 2.4vw, 1.2rem);
+    }
+
+    .fingerprint {
+      width: min(230px, 62vw);
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.42);
+      position: relative;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(255,255,255,.26), rgba(255,255,255,.05) 55%, rgba(255,255,255,.02));
+      box-shadow: inset 0 0 45px rgba(255, 118, 170, .2), 0 22px 60px rgba(0,0,0,.25);
+      overflow: hidden;
+    }
+
+    .fingerprint::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: inherit;
+      border: 1px dashed rgba(255,255,255,.3);
+    }
+
+    .fp-icon {
+      width: min(105px, 28vw);
+      height: min(105px, 28vw);
+      z-index: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .fp-icon svg {
+      width: 100%;
+      height: 100%;
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.93);
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 18px rgba(255,255,255,.38));
+      animation: pulsePrint 2.4s ease-in-out infinite;
+    }
+
+    .ring {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: conic-gradient(var(--gold) 0%, transparent 0%);
+      mask: radial-gradient(circle at center, transparent 63%, #000 64%);
+      -webkit-mask: radial-gradient(circle at center, transparent 63%, #000 64%);
+      opacity: .8;
+      transition: background .08s linear;
+    }
+
+    .status {
+      min-height: 22px;
+      font-weight: 600;
+      color: #ffe9f2;
+    }
+
+    .status.ok { color: var(--ok); }
+
+    .certificate {
+      margin-top: 14px;
+      width: min(680px, 100%);
+      display: none;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.26);
+      padding: 16px;
+      background: linear-gradient(145deg, #fff8fb, #ffeaf3);
+      color: #3a1b2b;
+      box-shadow: 0 24px 70px rgba(0,0,0,.3);
+    }
+
+    .certificate.show {
+      display: block;
+      animation: flyIn .75s cubic-bezier(.17,.84,.44,1) both;
+    }
+
+    .cert-title {
+      margin: 0 0 8px;
+      color: #6b2043;
+      font-size: 1.3rem;
+    }
+
+    .cert-meta {
+      margin-top: 8px;
+      color: #5e4152;
+      font-size: .92rem;
+    }
+
+    @keyframes flyIn {
+      from { transform: translateY(55px) scale(.9) rotate(-3deg); opacity: 0; }
+      to { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
+    }
+
+    @keyframes enterRise {
+      from { transform: translateY(70px) scale(.9) rotateX(12deg); opacity: 0; filter: blur(5px); }
+      to { transform: translateY(0) scale(1) rotateX(0); opacity: 1; filter: blur(0); }
+    }
+
+    @keyframes enterLeftFlip {
+      from { transform: translateX(-90px) rotateY(24deg) scale(.9); opacity: 0; filter: blur(5px); }
+      to { transform: translateX(0) rotateY(0) scale(1); opacity: 1; filter: blur(0); }
+    }
+
+    @keyframes enterRightFlip {
+      from { transform: translateX(90px) rotateY(-24deg) scale(.9); opacity: 0; filter: blur(5px); }
+      to { transform: translateX(0) rotateY(0) scale(1); opacity: 1; filter: blur(0); }
+    }
+
+    @keyframes enterDrop {
+      from { transform: translateY(-90px) rotateX(-14deg) scale(.9); opacity: 0; filter: blur(6px); }
+      to { transform: translateY(0) rotateX(0) scale(1); opacity: 1; filter: blur(0); }
+    }
+
+    @keyframes enterSpinScale {
+      from { transform: scale(.75) rotate(-8deg); opacity: 0; filter: blur(6px); }
+      to { transform: scale(1) rotate(0); opacity: 1; filter: blur(0); }
+    }
+
+    @keyframes enterSkew {
+      from { transform: skewX(-11deg) translateY(85px) scale(.9); opacity: 0; filter: blur(5px); }
+      to { transform: skewX(0) translateY(0) scale(1); opacity: 1; filter: blur(0); }
+    }
+
+    @keyframes enterDepth {
+      from { transform: perspective(1200px) rotateX(28deg) translateY(58px) scale(.86); opacity: 0; filter: blur(6px); }
+      to { transform: perspective(1200px) rotateX(0) translateY(0) scale(1); opacity: 1; filter: blur(0); }
+    }
+
+    @keyframes enterFinal {
+      from { transform: translateY(85px) scale(.82) rotate(5deg); opacity: 0; filter: blur(6px); }
+      to { transform: translateY(0) scale(1) rotate(0); opacity: 1; filter: blur(0); }
+    }
+
+    @keyframes textFloat {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes shine {
+      from { background-position: 0% 50%; }
+      to { background-position: 220% 50%; }
+    }
+
+    @keyframes floatUp {
+      from { transform: translateY(18vh) scale(.94); opacity: 0; }
+      20% { opacity: .2; }
+      to { transform: translateY(-110vh) scale(1.07); opacity: 0; }
+    }
+
+    @keyframes drift {
+      from { transform: translateX(-15px); }
+      to { transform: translateX(14px); }
+    }
+
+    @keyframes pulsePrint {
+      0%, 100% { transform: scale(1); opacity: .95; }
+      50% { transform: scale(1.05); opacity: 1; }
+    }
+
+    @media (max-width: 760px) {
+      .dot-nav { display: none; }
+      .block { padding: 14px 10px; }
+      .card {
+        border-radius: 24px;
+        padding: 18px 16px;
+        box-shadow: 0 18px 55px rgba(0,0,0,.25);
+      }
+      .touch-zone { gap: 10px; }
+      .fingerprint { width: min(250px, 72vw); }
+      .certificate { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-noise"></div>
+  <div class="hearts" id="hearts"></div>
+
+  <nav class="dot-nav" id="dotNav">
+    <div class="dot active"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </nav>
+
+  <main class="scroller" id="scroller">
+    <section class="block fx1" id="b1">
+      <article class="card">
+        <!-- CHANGE_TEXT: BLOCK_1_TITLE -->
+        <h1>Ты мое самое красивое чувство</h1>
+        <!-- CHANGE_TEXT: BLOCK_1_TEXT -->
+        <p class="lead">Я сделал это для тебя. Листай вниз, каждый экран - еще одна фраза для тебя.</p>
+        <span class="swipe">Листай вниз</span>
+      </article>
+    </section>
+
+    <section class="block fx2" id="b2">
+      <article class="card">
+        <!-- CHANGE_TEXT: BLOCK_2_TITLE -->
+        <h2><span class="shine">С тобой</span> обычный день становится особенным</h2>
+        <!-- CHANGE_TEXT: BLOCK_2_TEXT -->
+        <p class="phrase">Ты умеешь превращать мои мысли в улыбку, а тишину - в спокойствие.</p>
+      </article>
+    </section>
+
+    <section class="block fx3" id="b3">
+      <article class="card">
+        <!-- CHANGE_TEXT: BLOCK_3_TITLE -->
+        <h2>Ты мой лучший выбор</h2>
+        <!-- CHANGE_TEXT: BLOCK_3_TEXT -->
+        <p class="phrase">Каждый день рядом с тобой напоминает, насколько мне с тобой повезло.</p>
+      </article>
+    </section>
+
+    <section class="block fx4" id="b4">
+      <article class="card">
+        <!-- CHANGE_TEXT: BLOCK_4_TITLE -->
+        <h2>Мне нравится в тебе все</h2>
+        <!-- CHANGE_TEXT: BLOCK_4_TEXT -->
+        <p class="phrase">Твой взгляд, твой голос, твой смех - для меня это отдельная магия.</p>
+      </article>
+    </section>
+
+    <section class="block fx5" id="b5">
+      <article class="card">
+        <!-- CHANGE_TEXT: BLOCK_5_TITLE -->
+        <h2>Ты мой дом в этом мире</h2>
+        <!-- CHANGE_TEXT: BLOCK_5_TEXT -->
+        <p class="phrase">Рядом с тобой спокойно, тепло и по-настоящему хорошо.</p>
+      </article>
+    </section>
+
+    <section class="block fx6" id="b6">
+      <article class="card">
+        <!-- CHANGE_TEXT: BLOCK_6_TITLE -->
+        <h2>Я хочу быть рядом</h2>
+        <!-- CHANGE_TEXT: BLOCK_6_TEXT -->
+        <p class="phrase">В самые яркие моменты и в самые обычные вечера - всегда рядом с тобой.</p>
+      </article>
+    </section>
+
+    <section class="block fx7" id="b7">
+      <article class="card">
+        <!-- CHANGE_TEXT: BLOCK_7_TITLE -->
+        <h2>Это только начало</h2>
+        <!-- CHANGE_TEXT: BLOCK_7_TEXT -->
+        <p class="phrase">У нас впереди много красивых историй, и я хочу писать их вместе с тобой.</p>
+      </article>
+    </section>
+
+    <section class="block fx8" id="b8">
+      <article class="card">
+        <!-- CHANGE_TEXT: BLOCK_8_TITLE -->
+        <h2>Финальный сюрприз</h2>
+        <div class="touch-zone">
+          <!-- CHANGE_TEXT: HOLD_HINT -->
+          <p class="touch-note">Задержи пальчик на экране</p>
+          <div class="fingerprint" id="fingerprint" role="button" tabindex="0" aria-label="Задержи пальчик">
+            <div class="ring" id="ring"></div>
+            <div class="fp-icon" aria-hidden="true">
+              <svg viewBox="0 0 120 120">
+                <path d="M60 22c-16 0-29 13-29 29" />
+                <path d="M78 35c-5-6-11-9-18-9-15 0-27 12-27 27" />
+                <path d="M90 50c0-17-13-30-30-30-17 0-31 14-31 31" />
+                <path d="M97 63c0-21-16-37-37-37S23 42 23 63" />
+                <path d="M34 64c0 14-4 28-12 38" />
+                <path d="M47 64c0 18-5 34-15 46" />
+                <path d="M60 64c0 20-5 38-13 53" />
+                <path d="M73 64c0 18 3 35 10 53" />
+                <path d="M86 64c0 15 4 28 11 40" />
+                <path d="M98 63c0 11 3 21 9 31" />
+              </svg>
+            </div>
+          </div>
+          <div class="status" id="status"></div>
+        </div>
+
+        <div class="certificate" id="certificate">
+          <!-- CHANGE_TEXT: CERT_TITLE -->
+          <h3 class="cert-title">Сертификат нежности</h3>
+          <!-- CHANGE_TEXT: CERT_TEXT -->
+          <p>Этот сюрприз подтверждает, что мое сердце всегда выбирает тебя.</p>
+          <p class="cert-meta" id="certMeta"></p>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const scroller = document.getElementById("scroller");
+      const blocks = Array.from(document.querySelectorAll(".block"));
+      const dots = Array.from(document.querySelectorAll(".dot"));
+      const heartsRoot = document.getElementById("hearts");
+
+      const fingerprint = document.getElementById("fingerprint");
+      const ring = document.getElementById("ring");
+      const statusEl = document.getElementById("status");
+      const certEl = document.getElementById("certificate");
+      const certMeta = document.getElementById("certMeta");
+
+      const HOLD_MS = 5000;
+      let holdStarted = 0;
+      let holdActive = false;
+      let holdDone = false;
+      let raf = null;
+
+      function createHearts() {
+        for (let i = 0; i < 22; i += 1) {
+          const h = document.createElement("div");
+          h.className = "heart";
+          h.textContent = Math.random() > 0.3 ? "❤" : "♡";
+          h.style.left = (Math.random() * 100).toFixed(2) + "vw";
+          h.style.bottom = (-10 - Math.random() * 24).toFixed(2) + "vh";
+          h.style.fontSize = (14 + Math.random() * 22).toFixed(0) + "px";
+          h.style.animationDuration = (9 + Math.random() * 10).toFixed(2) + "s";
+          h.style.animationDelay = (Math.random() * 6).toFixed(2) + "s";
+          heartsRoot.appendChild(h);
+        }
+      }
+
+      function setStatus(text, ok) {
+        statusEl.textContent = text;
+        statusEl.classList.toggle("ok", Boolean(ok));
+      }
+
+      function updateRing(ratio) {
+        const pct = Math.max(0, Math.min(100, ratio * 100));
+        ring.style.background = "conic-gradient(var(--gold) " + pct.toFixed(1) + "%, transparent 0%)";
+      }
+
+      function showCertificate(doc) {
+        const id = doc.id || "N/A";
+        const signed = doc.signed_at || new Date().toISOString().slice(0, 19).replace("T", " ");
+        certMeta.textContent = "Сюрприз #" + id + " | Дата (UTC): " + signed;
+        certEl.classList.add("show");
+      }
+
+      async function finishHold(seconds) {
+        holdDone = true;
+        holdActive = false;
+        cancelAnimationFrame(raf);
+        updateRing(1);
+        setStatus("Сюрприз открывается...", false);
+
+        try {
+          const response = await fetch("/api/sign", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ holdSeconds: seconds, note: "fingerprint-surprise" })
+          });
+          const data = await response.json();
+          if (!response.ok || !data.ok) {
+            throw new Error(data.error || "Ошибка");
+          }
+          showCertificate(data.document || {});
+          setStatus("Готово. Сюрприз сохранен в памяти.", true);
+        } catch (err) {
+          holdDone = false;
+          updateRing(0);
+          setStatus("Не удалось открыть сюрприз: " + err.message, false);
+        }
+      }
+
+      function holdTick() {
+        if (!holdActive) return;
+        const elapsed = Date.now() - holdStarted;
+        const ratio = Math.min(elapsed / HOLD_MS, 1);
+        updateRing(ratio);
+        setStatus("Держи... " + Math.max(0, Math.ceil(5 - elapsed / 1000)) + "с", false);
+        if (ratio >= 1) {
+          finishHold(elapsed / 1000);
+          return;
+        }
+        raf = requestAnimationFrame(holdTick);
+      }
+
+      function resetHold() {
+        holdActive = false;
+        cancelAnimationFrame(raf);
+        updateRing(0);
+      }
+
+      function startHold() {
+        if (holdDone) return;
+        holdActive = true;
+        holdStarted = Date.now();
+        holdTick();
+      }
+
+      function stopHold() {
+        if (!holdActive || holdDone) return;
+        setStatus("Чуть дольше, не отпускай 5 секунд.", false);
+        resetHold();
+      }
+
+      fingerprint.addEventListener("pointerdown", startHold);
+      ["pointerup", "pointerleave", "pointercancel"].forEach((evt) => {
+        fingerprint.addEventListener(evt, stopHold);
+      });
+
+      fingerprint.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          startHold();
+        }
+      });
+      fingerprint.addEventListener("keyup", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          stopHold();
+        }
+      });
+
+      function setupScrollEffects() {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const i = blocks.indexOf(entry.target);
+            entry.target.classList.add("in-view");
+            dots.forEach((dot, idx) => dot.classList.toggle("active", idx === i));
+          });
+        }, { root: scroller, threshold: 0.6 });
+
+        blocks.forEach((b) => io.observe(b));
+        blocks[0].classList.add("in-view");
+      }
+
+      async function loadLast() {
+        try {
+          const response = await fetch("/api/last");
+          const data = await response.json();
+          if (data && data.ok && data.last) {
+            holdDone = true;
+            updateRing(1);
+            showCertificate(data.last);
+            setStatus("Сюрприз уже был открыт ранее.", true);
+          }
+        } catch (_) {
+          // ignore
+        }
+      }
+
+      createHearts();
+      setupScrollEffects();
+      loadLast();
+    })();
+  </script>
+</body>
+</html>
